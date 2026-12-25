@@ -251,7 +251,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                 data.set(path + ".commands", List.of("say Gracz %player% kliknal " + id));
                 saveNPCs();
 
-                FakeNPC npc = new FakeNPC(id, (int) (Math.random() * 1000000) + 500000, UUID.randomUUID(), l, name, "", "");
+               FakeNPC npc = new FakeNPC(id, (int) (Math.random() * 1000000) + 500000, (int) (Math.random() * 1000000) + 1500000, UUID.randomUUID(), l, name, "", "");
                 npcs.put(id, npc);
                 entityIdToNpcId.put(npc.entityId, id);
                 refreshNPC(npc);
@@ -270,7 +270,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                     data.set("npcs." + id + ".skin.signature", sig);
                     saveNPCs();
                     FakeNPC old = npcs.get(id);
-                    FakeNPC updated = new FakeNPC(old.id, old.entityId, old.uuid, old.loc, old.name, val, sig);
+                    FakeNPC updated = new FakeNPC(old.id, old.entityId, old.holoId, old.uuid, old.loc, old.name, val, sig);
                     npcs.put(id, updated);
                     refreshNPC(updated);
                     p.sendMessage(color(prefix + "Ustawiono skin <green>" + targetNick + "<gray> dla NPC <aqua>" + id));
@@ -282,7 +282,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                 data.set("npcs." + id + ".name", newName);
                 saveNPCs();
                 FakeNPC old = npcs.get(id);
-                FakeNPC updated = new FakeNPC(old.id, old.entityId, old.uuid, old.loc, newName, old.skinVal, old.skinSig);
+                FakeNPC updated = new FakeNPC(old.id, old.entityId, old.holoId, old.uuid, old.loc, newName, old.skinVal, old.skinSig);
                 npcs.put(id, updated);
                 refreshNPC(updated);
                 p.sendMessage(color(prefix + "Zmieniono nazwe na: " + newName));
