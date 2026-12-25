@@ -225,7 +225,6 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
 public void onWorldLoad(org.bukkit.event.world.WorldLoadEvent e) {
     loadNPCs();
 }
-=
 
     private void registerPacketListener() {
         PacketEvents.getAPI().getEventManager().registerListener(new PacketListenerAbstract() {
