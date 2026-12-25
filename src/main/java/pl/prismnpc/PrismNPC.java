@@ -61,7 +61,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         this.data = YamlConfiguration.loadConfiguration(file);
 
         registerPacketListener();
-        loadNPCs();
+        Bukkit.getScheduler().runTaskLater(this, this::loadNPCs, 60L);
         startEffects();
         getCommand("npc").setExecutor(this);
         getServer().getPluginManager().registerEvents(this, this);
