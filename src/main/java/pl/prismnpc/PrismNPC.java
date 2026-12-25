@@ -270,7 +270,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                     p.sendMessage(color(prefix + "Ustawiono skin <green>" + targetNick + "<gray> dla NPC <aqua>" + id));
                 });
             }
-            case "name" -> {
+                       case "name" -> {
                 if (args.length  {
                 FakeNPC old = npcs.remove(id);
                 if (old != null) {
@@ -281,6 +281,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                 saveNPCs();
                 p.sendMessage(color(prefix + "Usunieto <red>" + id));
             }
+
             case "effect" -> {
                 if (args.length < 3 || !data.contains("npcs." + id)) return true;
                 data.set("npcs." + id + ".effect", args[2].toUpperCase());
