@@ -110,19 +110,22 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
             Location loc = new Location(w, data.getDouble(p + ".x"), data.getDouble(p + ".y"), data.getDouble(p + ".z"),
                     (float) data.getDouble(p + ".yaw"), (float) data.getDouble(p + ".pitch"));
             int entityId = (int) (Math.random() * 1000000) + 500000;
-            FakeNPC npc = new FakeNPC(
-        id, entityId, (int) (Math.random() * 1000000) + 1500000, UUID.randomUUID(), loc,
-        data.getString(p + ".name", id),
-        data.getString(p + ".skin.value", ""),
-        data.getString(p + ".skin.signature", "")
-);
-
+                        FakeNPC npc = new FakeNPC(
+                    id, entityId, (int) (Math.random() * 1000000) + 1500000, UUID.randomUUID(), loc,
+                    data.getString(p + ".name", id),
+                    data.getString(p + ".skin.value", ""),
+                    data.getString(p + ".skin.signature", "")
             );
             npcs.put(id, npc);
             entityIdToNpcId.put(entityId, id);
             for (Player online : Bukkit.getOnlinePlayers()) spawnFor(online, npc);
         }
     }
+
+    private void spawnFor(Player p, FakeNPC npc) {
+
+
+ 
 
     private void spawnFor(Player p, FakeNPC npc) {
         if (!p.getWorld().equals(npc.loc.getWorld())) return;
