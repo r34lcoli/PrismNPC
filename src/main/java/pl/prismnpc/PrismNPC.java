@@ -390,6 +390,9 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
     }
 
     private void openNpcGui(Player p, String id) {
+
+
+    private void openNpcGui(Player p, String id) {
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1.2f);
         Inventory inv = Bukkit.createInventory(null, 27, color("<gradient:#00d2ff:#3a7bd5><b>Menu</b></gradient> <dark_gray>[" + id + "]"));
         ItemStack glass = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
