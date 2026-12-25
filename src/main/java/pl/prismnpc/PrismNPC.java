@@ -402,18 +402,6 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         ItemStack btn = new ItemStack(Material.NETHER_STAR);
         ItemMeta bm = btn.getItemMeta();
         bm.displayName(color("<gradient:#f6d365:#fda085><b>Aktywuj</b></gradient>"));
-    private void openNpcGui(Player p, String id) {
-        p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1.2f);
-        Inventory inv = Bukkit.createInventory(null, 27, color("<gradient:#00d2ff:#3a7bd5><b>Menu</b></gradient> <dark_gray>[" + id + "]"));
-        ItemStack glass = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
-        ItemMeta gm = glass.getItemMeta();
-        gm.displayName(Component.empty());
-        glass.setItemMeta(gm);
-        for (int i = 0; i < 27; i++) inv.setItem(i, glass);
-
-        ItemStack btn = new ItemStack(Material.NETHER_STAR);
-        ItemMeta bm = btn.getItemMeta();
-        bm.displayName(color("<gradient:#f6d365:#fda085><b>Aktywuj</b></gradient>"));
         bm.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, id);
         btn.setItemMeta(bm);
         inv.setItem(13, btn);
