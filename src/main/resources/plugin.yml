@@ -7,3 +7,4 @@ commands:
   npc:
     description: Zarzadzanie NPC
     permission: prismnpc.admin
+softdepend: [Multiverse-Core]
