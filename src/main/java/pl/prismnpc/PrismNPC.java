@@ -3,6 +3,7 @@ package pl.prismnpc;
 import com.github.retrooper.packetevents.PacketEvents;
 import com.github.retrooper.packetevents.event.PacketListenerAbstract;
 import com.github.retrooper.packetevents.event.PacketReceiveEvent;
+import com.github.retrooper.packetevents.protocol.attribute.Attributes;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityData;
 import com.github.retrooper.packetevents.protocol.entity.data.EntityDataTypes;
 import com.github.retrooper.packetevents.protocol.entity.type.EntityTypes;
@@ -15,6 +16,7 @@ import com.github.retrooper.packetevents.wrapper.play.client.WrapperPlayClientIn
 import com.github.retrooper.packetevents.wrapper.play.server.*;
 import io.github.retrooper.packetevents.util.SpigotConversionUtil;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.command.*;
@@ -46,8 +48,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
     private final MiniMessage mm = MiniMessage.miniMessage();
     private final HttpClient http = HttpClient.newHttpClient();
 
-    private record FakeNPC(String id, int entityId, int holoId, UUID uuid, Location loc, String name, String skinVal, String skinSig) {}
-
+    private record FakeNPC(String id, int entityId, int holoId, UUID uuid, Location loc, String name, String skinVal, String skinSig, double scale) {}
 
     @Override
     public void onEnable() {
@@ -110,22 +111,19 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
             Location loc = new Location(w, data.getDouble(p + ".x"), data.getDouble(p + ".y"), data.getDouble(p + ".z"),
                     (float) data.getDouble(p + ".yaw"), (float) data.getDouble(p + ".pitch"));
             int entityId = (int) (Math.random() * 1000000) + 500000;
-                        FakeNPC npc = new FakeNPC(
-                    id, entityId, (int) (Math.random() * 1000000) + 1500000, UUID.randomUUID(), loc,
+            int holoId = (int) (Math.random() * 1000000) + 1500000;
+            FakeNPC npc = new FakeNPC(
+                    id, entityId, holoId, UUID.randomUUID(), loc,
                     data.getString(p + ".name", id),
                     data.getString(p + ".skin.value", ""),
-                    data.getString(p + ".skin.signature", "")
+                    data.getString(p + ".skin.signature", ""),
+                    data.getDouble(p + ".scale", 1.0)
             );
             npcs.put(id, npc);
             entityIdToNpcId.put(entityId, id);
             for (Player online : Bukkit.getOnlinePlayers()) spawnFor(online, npc);
         }
     }
-
-    
-
-
- 
 
     private void spawnFor(Player p, FakeNPC npc) {
         if (!p.getWorld().equals(npc.loc.getWorld())) return;
@@ -136,7 +134,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         }
 
         WrapperPlayServerPlayerInfoUpdate.PlayerInfo info = new WrapperPlayServerPlayerInfoUpdate.PlayerInfo(
-                profile, false, 0, GameMode.CREATIVE, color(npc.name), null
+                profile, false, 0, GameMode.CREATIVE, Component.empty(), null
         );
         PacketEvents.getAPI().getPlayerManager().sendPacket(p,
                 new WrapperPlayServerPlayerInfoUpdate(EnumSet.of(
@@ -153,15 +151,45 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                 )
         );
 
+        WrapperPlayServerTeams.ScoreBoardTeamInfo teamInfo = new WrapperPlayServerTeams.ScoreBoardTeamInfo(
+                Component.empty(), Component.empty(), Component.empty(),
+                WrapperPlayServerTeams.NameTagVisibility.NEVER,
+                WrapperPlayServerTeams.CollisionRule.NEVER,
+                NamedTextColor.WHITE,
+                WrapperPlayServerTeams.OptionData.NONE
+        );
+        PacketEvents.getAPI().getPlayerManager().sendPacket(p,
+                new WrapperPlayServerTeams("npc_" + npc.entityId, WrapperPlayServerTeams.TeamMode.CREATE, teamInfo, List.of(npc.id))
+        );
+
         List<EntityData<?>> metadata = new ArrayList<>();
         metadata.add(new EntityData<>(17, EntityDataTypes.BYTE, (byte) 0x7F));
-        metadata.add(new EntityData<>(2, EntityDataTypes.OPTIONAL_ADV_COMPONENT, Optional.of(color(npc.name))));
-        metadata.add(new EntityData<>(3, EntityDataTypes.BOOLEAN, true));
         PacketEvents.getAPI().getPlayerManager().sendPacket(p, new WrapperPlayServerEntityMetadata(npc.entityId, metadata));
 
         PacketEvents.getAPI().getPlayerManager().sendPacket(p,
                 new WrapperPlayServerEntityHeadLook(npc.entityId, npc.loc.getYaw())
         );
+
+        WrapperPlayServerUpdateAttributes.Property scaleProp = new WrapperPlayServerUpdateAttributes.Property(
+                Attributes.SCALE, npc.scale, Collections.emptyList()
+        );
+        PacketEvents.getAPI().getPlayerManager().sendPacket(p,
+                new WrapperPlayServerUpdateAttributes(npc.entityId, List.of(scaleProp))
+        );
+
+        Location holoLoc = npc.loc.clone().add(0, 2.05 * npc.scale, 0);
+        PacketEvents.getAPI().getPlayerManager().sendPacket(p,
+                new WrapperPlayServerSpawnEntity(
+                        npc.holoId, UUID.randomUUID(), EntityTypes.TEXT_DISPLAY,
+                        SpigotConversionUtil.fromBukkitLocation(holoLoc),
+                        0f, 0, Vector3d.zero()
+                )
+        );
+
+        List<EntityData<?>> holoMeta = new ArrayList<>();
+        holoMeta.add(new EntityData<>(15, EntityDataTypes.BYTE, (byte) 3));
+        holoMeta.add(new EntityData<>(23, EntityDataTypes.ADV_COMPONENT, color(npc.name.replace("\\n", "\n"))));
+        PacketEvents.getAPI().getPlayerManager().sendPacket(p, new WrapperPlayServerEntityMetadata(npc.holoId, holoMeta));
 
         Bukkit.getScheduler().runTaskLater(this, () -> {
             if (p.isOnline()) {
@@ -173,7 +201,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
     }
 
     private void despawnFor(Player p, FakeNPC npc) {
-        PacketEvents.getAPI().getPlayerManager().sendPacket(p, new WrapperPlayServerDestroyEntities(npc.entityId));
+        PacketEvents.getAPI().getPlayerManager().sendPacket(p, new WrapperPlayServerDestroyEntities(npc.entityId, npc.holoId));
         PacketEvents.getAPI().getPlayerManager().sendPacket(p, new WrapperPlayServerPlayerInfoRemove(npc.uuid));
     }
 
@@ -183,7 +211,6 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
             spawnFor(p, npc);
         }
     }
-
     @EventHandler
     public void onJoin(PlayerJoinEvent e) {
         Bukkit.getScheduler().runTaskLater(this, () -> {
@@ -207,6 +234,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
             }
         });
     }
+
     private void startEffects() {
         Bukkit.getScheduler().runTaskTimer(this, () -> {
             for (FakeNPC npc : npcs.values()) {
@@ -223,8 +251,8 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!(sender instanceof Player p)) return true;
         String prefix = "<gradient:#00d2ff:#3a7bd5><b>PrismNPC</b></gradient> <dark_gray>»</dark_gray> <gray>";
-        if (args.length < 2) {
-            p.sendMessage(color(prefix + "/npc <create|remove|skin|name|effect|addcmd> <id> [opcje]"));
+        if (!(args.length > 1)) {
+            p.sendMessage(color(prefix + "/npc <create|remove|skin|name|scale|effect|addcmd> <id> [opcje]"));
             return true;
         }
         String action = args[0].toLowerCase();
@@ -237,7 +265,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                     entityIdToNpcId.remove(old.entityId);
                     for (Player pl : Bukkit.getOnlinePlayers()) despawnFor(pl, old);
                 }
-                String name = args.length >= 3 ? String.join(" ", Arrays.copyOfRange(args, 2, args.length)) : "<gradient:#00f2fe:#4facfe>" + id + "</gradient>";
+                String name = args.length > 2 ? String.join(" ", Arrays.copyOfRange(args, 2, args.length)) : "<gradient:#00f2fe:#4facfe>" + id + "</gradient>";
                 Location l = p.getLocation();
                 String path = "npcs." + id;
                 data.set(path + ".world", l.getWorld().getName());
@@ -247,18 +275,19 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                 data.set(path + ".yaw", l.getYaw());
                 data.set(path + ".pitch", l.getPitch());
                 data.set(path + ".name", name);
+                data.set(path + ".scale", 1.0);
                 data.set(path + ".effect", "ENCHANT");
                 data.set(path + ".commands", List.of("say Gracz %player% kliknal " + id));
                 saveNPCs();
 
-               FakeNPC npc = new FakeNPC(id, (int) (Math.random() * 1000000) + 500000, (int) (Math.random() * 1000000) + 1500000, UUID.randomUUID(), l, name, "", "");
+                FakeNPC npc = new FakeNPC(id, (int) (Math.random() * 1000000) + 500000, (int) (Math.random() * 1000000) + 1500000, UUID.randomUUID(), l, name, "", "", 1.0);
                 npcs.put(id, npc);
                 entityIdToNpcId.put(npc.entityId, id);
                 refreshNPC(npc);
                 p.sendMessage(color(prefix + "Stworzono NPC <aqua>" + id));
             }
             case "skin" -> {
-                if (args.length < 3 || !npcs.containsKey(id)) return true;
+                if (!(args.length > 2) || !npcs.containsKey(id)) return true;
                 String targetNick = args[2];
                 p.sendMessage(color(prefix + "Pobieranie skina gracza <aqua>" + targetNick + "<gray>..."));
                 fetchSkinAsync(targetNick, (val, sig) -> {
@@ -270,22 +299,37 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                     data.set("npcs." + id + ".skin.signature", sig);
                     saveNPCs();
                     FakeNPC old = npcs.get(id);
-                    FakeNPC updated = new FakeNPC(old.id, old.entityId, old.holoId, old.uuid, old.loc, old.name, val, sig);
+                    FakeNPC updated = new FakeNPC(old.id, old.entityId, old.holoId, old.uuid, old.loc, old.name, val, sig, old.scale);
                     npcs.put(id, updated);
                     refreshNPC(updated);
                     p.sendMessage(color(prefix + "Ustawiono skin <green>" + targetNick + "<gray> dla NPC <aqua>" + id));
                 });
             }
-                           case "name" -> {
+            case "name" -> {
                 if (!(args.length > 2) || !npcs.containsKey(id)) return true;
                 String newName = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
                 data.set("npcs." + id + ".name", newName);
                 saveNPCs();
                 FakeNPC old = npcs.get(id);
-                FakeNPC updated = new FakeNPC(old.id, old.entityId, old.holoId, old.uuid, old.loc, newName, old.skinVal, old.skinSig);
+                FakeNPC updated = new FakeNPC(old.id, old.entityId, old.holoId, old.uuid, old.loc, newName, old.skinVal, old.skinSig, old.scale);
                 npcs.put(id, updated);
                 refreshNPC(updated);
                 p.sendMessage(color(prefix + "Zmieniono nazwe na: " + newName));
+            }
+            case "scale" -> {
+                if (!(args.length > 2) || !npcs.containsKey(id)) return true;
+                try {
+                    double s = Double.parseDouble(args[2]);
+                    data.set("npcs." + id + ".scale", s);
+                    saveNPCs();
+                    FakeNPC old = npcs.get(id);
+                    FakeNPC updated = new FakeNPC(old.id, old.entityId, old.holoId, old.uuid, old.loc, old.name, old.skinVal, old.skinSig, s);
+                    npcs.put(id, updated);
+                    refreshNPC(updated);
+                    p.sendMessage(color(prefix + "Ustawiono rozmiar <yellow>" + s + "<gray> dla NPC <aqua>" + id));
+                } catch (NumberFormatException ex) {
+                    p.sendMessage(color(prefix + "<red>Podaj poprawna liczbe (np. 0.5 lub 2.0)"));
+                }
             }
             case "remove" -> {
                 FakeNPC old = npcs.remove(id);
@@ -297,16 +341,14 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                 saveNPCs();
                 p.sendMessage(color(prefix + "Usunieto <red>" + id));
             }
-
-
             case "effect" -> {
-                if (args.length < 3 || !data.contains("npcs." + id)) return true;
+                if (!(args.length > 2) || !data.contains("npcs." + id)) return true;
                 data.set("npcs." + id + ".effect", args[2].toUpperCase());
                 saveNPCs();
                 p.sendMessage(color(prefix + "Efekt: <aqua>" + args[2].toUpperCase()));
             }
             case "addcmd" -> {
-                if (args.length < 3 || !data.contains("npcs." + id)) return true;
+                if (!(args.length > 2) || !data.contains("npcs." + id)) return true;
                 List<String> cmds = data.getStringList("npcs." + id + ".commands");
                 cmds.add(String.join(" ", Arrays.copyOfRange(args, 2, args.length)));
                 data.set("npcs." + id + ".commands", cmds);
@@ -317,12 +359,12 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         return true;
     }
 
-       private void fetchSkinAsync(String username, java.util.function.BiConsumer<String, String> callback) {
+    private void fetchSkinAsync(String username, java.util.function.BiConsumer<String, String> callback) {
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             try {
-                String uuidUrl = "https://" + "https://minecraftservices.com" + username;
+                String u1 = String.join("", "https", "://api.", "minecraftservices", ".com/minecraft/profile/lookup/name/") + username;
                 HttpResponse<String> uuidRes = http.send(
-                        HttpRequest.newBuilder(URI.create(uuidUrl)).build(),
+                        HttpRequest.newBuilder(URI.create(u1)).build(),
                         HttpResponse.BodyHandlers.ofString()
                 );
                 if (uuidRes.statusCode() != 200) {
@@ -331,9 +373,9 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                 }
                 String uuid = uuidRes.body().split("\"id\"\\s*:\\s*\"")[1].split("\"")[0];
 
-                String profUrl = "https://" + "https://mojang.com" + uuid + "?unsigned=false";
+                String u2 = String.join("", "https", "://sessionserver.", "mojang", ".com/session/minecraft/profile/") + uuid + "?unsigned=false";
                 HttpResponse<String> profRes = http.send(
-                        HttpRequest.newBuilder(URI.create(profUrl)).build(),
+                        HttpRequest.newBuilder(URI.create(u2)).build(),
                         HttpResponse.BodyHandlers.ofString()
                 );
                 String body = profRes.body();
@@ -347,7 +389,18 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         });
     }
 
+    private void openNpcGui(Player p, String id) {
+        p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1.2f);
+        Inventory inv = Bukkit.createInventory(null, 27, color("<gradient:#00d2ff:#3a7bd5><b>Menu</b></gradient> <dark_gray>[" + id + "]"));
+        ItemStack glass = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
+        ItemMeta gm = glass.getItemMeta();
+        gm.displayName(Component.empty());
+        glass.setItemMeta(gm);
+        for (int i = 0; i < 27; i++) inv.setItem(i, glass);
 
+        ItemStack btn = new ItemStack(Material.NETHER_STAR);
+        ItemMeta bm = btn.getItemMeta();
+        bm.displayName(color("<gradient:#f6d365:#fda085><b>Aktywuj</b></gradient>"));
     private void openNpcGui(Player p, String id) {
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1.2f);
         Inventory inv = Bukkit.createInventory(null, 27, color("<gradient:#00d2ff:#3a7bd5><b>Menu</b></gradient> <dark_gray>[" + id + "]"));
