@@ -46,7 +46,8 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
     private final MiniMessage mm = MiniMessage.miniMessage();
     private final HttpClient http = HttpClient.newHttpClient();
 
-    private record FakeNPC(String id, int entityId, UUID uuid, Location loc, String name, String skinVal, String skinSig) {}
+    private record FakeNPC(String id, int entityId, int holoId, UUID uuid, Location loc, String name, String skinVal, String skinSig) {}
+
 
     @Override
     public void onEnable() {
