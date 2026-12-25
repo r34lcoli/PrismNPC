@@ -317,11 +317,12 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         return true;
     }
 
-    private void fetchSkinAsync(String username, java.util.function.BiConsumer<String, String> callback) {
+       private void fetchSkinAsync(String username, java.util.function.BiConsumer<String, String> callback) {
         Bukkit.getScheduler().runTaskAsynchronously(this, () -> {
             try {
+                String uuidUrl = "https://" + "https://minecraftservices.com" + username;
                 HttpResponse<String> uuidRes = http.send(
-                        HttpRequest.newBuilder(URI.create("https://mojang.com" + username)).build(),
+                        HttpRequest.newBuilder(URI.create(uuidUrl)).build(),
                         HttpResponse.BodyHandlers.ofString()
                 );
                 if (uuidRes.statusCode() != 200) {
@@ -330,8 +331,9 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                 }
                 String uuid = uuidRes.body().split("\"id\"\\s*:\\s*\"")[1].split("\"")[0];
 
+                String profUrl = "https://" + "https://mojang.com" + uuid + "?unsigned=false";
                 HttpResponse<String> profRes = http.send(
-                        HttpRequest.newBuilder(URI.create("https://mojang.com" + uuid + "?unsigned=false")).build(),
+                        HttpRequest.newBuilder(URI.create(profUrl)).build(),
                         HttpResponse.BodyHandlers.ofString()
                 );
                 String body = profRes.body();
@@ -344,6 +346,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
             }
         });
     }
+
 
     private void openNpcGui(Player p, String id) {
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1.2f);
