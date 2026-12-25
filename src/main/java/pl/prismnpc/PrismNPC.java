@@ -122,7 +122,7 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         }
     }
 
-    private void spawnFor(Player p, FakeNPC npc) {
+    
 
 
  
