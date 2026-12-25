@@ -111,10 +111,12 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
                     (float) data.getDouble(p + ".yaw"), (float) data.getDouble(p + ".pitch"));
             int entityId = (int) (Math.random() * 1000000) + 500000;
             FakeNPC npc = new FakeNPC(
-                    id, entityId, UUID.randomUUID(), loc,
-                    data.getString(p + ".name", id),
-                    data.getString(p + ".skin.value", ""),
-                    data.getString(p + ".skin.signature", "")
+        id, entityId, (int) (Math.random() * 1000000) + 1500000, UUID.randomUUID(), loc,
+        data.getString(p + ".name", id),
+        data.getString(p + ".skin.value", ""),
+        data.getString(p + ".skin.signature", "")
+);
+
             );
             npcs.put(id, npc);
             entityIdToNpcId.put(entityId, id);
