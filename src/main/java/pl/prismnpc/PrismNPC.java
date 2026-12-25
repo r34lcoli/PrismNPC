@@ -61,7 +61,11 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         this.data = YamlConfiguration.loadConfiguration(file);
 
         registerPacketListener();
-        Bukkit.getScheduler().runTaskLater(this, this::loadNPCs, 60L);
+        loadNPCs();
+        Bukkit.getScheduler().runTaskLater(this, this::loadNPCs, 100L);
+           
+
+
         startEffects();
         getCommand("npc").setExecutor(this);
         getServer().getPluginManager().registerEvents(this, this);
@@ -217,6 +221,11 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
             for (FakeNPC npc : npcs.values()) spawnFor(e.getPlayer(), npc);
         }, 10L);
     }
+        @EventHandler
+public void onWorldLoad(org.bukkit.event.world.WorldLoadEvent e) {
+    loadNPCs();
+}
+=
 
     private void registerPacketListener() {
         PacketEvents.getAPI().getEventManager().registerListener(new PacketListenerAbstract() {
