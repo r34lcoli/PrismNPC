@@ -389,8 +389,6 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         });
     }
 
-    private void openNpcGui(Player p, String id) {
-
 
     private void openNpcGui(Player p, String id) {
         p.playSound(p.getLocation(), Sound.UI_BUTTON_CLICK, 1f, 1.2f);
