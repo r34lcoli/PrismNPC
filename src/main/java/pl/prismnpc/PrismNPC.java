@@ -60,9 +60,22 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         }
         this.data = YamlConfiguration.loadConfiguration(file);
 
+        
+            @Override
+    public void onEnable() {
+        this.npcKey = new NamespacedKey(this, "prism_npc_id");
+        getDataFolder().mkdirs();
+        this.file = new File(getDataFolder(), "npcs.yml");
+        if (!file.exists()) {
+            try { file.createNewFile(); } catch (IOException ignored) {}
+        }
+        this.data = YamlConfiguration.loadConfiguration(file);
+
         registerPacketListener();
-        loadNPCs();
-        Bukkit.getScheduler().runTaskLater(this, this::loadNPCs, 100L);
+
+        // Odczekaj 40 ticków (2 sekundy), aż Multiverse załaduje światy, i dopiero wczytaj NPC:
+        Bukkit.getScheduler().runTaskLater(this, this::loadNPCs, 40L);
+
            
 
 
