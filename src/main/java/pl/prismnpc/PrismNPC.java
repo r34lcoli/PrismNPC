@@ -20,11 +20,14 @@ import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.*;
 import org.bukkit.command.*;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.*;
 import org.bukkit.entity.*;
 import org.bukkit.event.*;
 import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.player.PlayerChangedWorldEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.event.world.WorldLoadEvent;
 import org.bukkit.inventory.*;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -60,24 +63,10 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
         }
         this.data = YamlConfiguration.loadConfiguration(file);
 
-        
-            @Override
-    public void onEnable() {
-        this.npcKey = new NamespacedKey(this, "prism_npc_id");
-        getDataFolder().mkdirs();
-        this.file = new File(getDataFolder(), "npcs.yml");
-        if (!file.exists()) {
-            try { file.createNewFile(); } catch (IOException ignored) {}
-        }
-        this.data = YamlConfiguration.loadConfiguration(file);
-
         registerPacketListener();
 
         // Odczekaj 40 ticków (2 sekundy), aż Multiverse załaduje światy, i dopiero wczytaj NPC:
         Bukkit.getScheduler().runTaskLater(this, this::loadNPCs, 40L);
-
-           
-
 
         startEffects();
         getCommand("npc").setExecutor(this);
@@ -90,6 +79,24 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
             for (FakeNPC npc : npcs.values()) despawnFor(p, npc);
         }
         saveNPCs();
+    }
+
+    @EventHandler
+    public void onWorldLoad(WorldLoadEvent event) {
+        // Gdy Multiverse załaduje świat nawet po 2 sekundach, przeładuj NPC:
+        Bukkit.getScheduler().runTaskLater(this, this::loadNPCs, 10L);
+    }
+
+    @EventHandler
+    public void onWorldChange(PlayerChangedWorldEvent event) {
+        Player p = event.getPlayer();
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            for (FakeNPC npc : npcs.values()) {
+                if (npc.loc().getWorld() != null && npc.loc().getWorld().equals(p.getWorld())) {
+                    spawnFor(p, npc);
+                }
+            }
+        }, 5L);
     }
 
     private Component color(String text) {
@@ -118,10 +125,17 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
     }
 
     private void loadNPCs() {
+        // Najpierw usuń stare pakiety u graczy online, jeśli przeładowujemy:
+        for (Player online : Bukkit.getOnlinePlayers()) {
+            for (FakeNPC oldNpc : npcs.values()) despawnFor(online, oldNpc);
+        }
         npcs.clear();
         entityIdToNpcId.clear();
-        if (!data.contains("npcs")) return;
-        for (String id : data.getConfigurationSection("npcs").getKeys(false)) {
+
+        ConfigurationSection section = data.getConfigurationSection("npcs");
+        if (section == null) return;
+
+        for (String id : section.getKeys(false)) {
             String p = "npcs." + id;
             World w = Bukkit.getWorld(data.getString(p + ".world", "world"));
             if (w == null) continue;
@@ -138,9 +152,14 @@ public class PrismNPC extends JavaPlugin implements CommandExecutor, Listener {
             );
             npcs.put(id, npc);
             entityIdToNpcId.put(entityId, id);
-            for (Player online : Bukkit.getOnlinePlayers()) spawnFor(online, npc);
+            for (Player online : Bukkit.getOnlinePlayers()) {
+                if (online.getWorld().equals(w)) {
+                    spawnFor(online, npc);
+                }
+            }
         }
     }
+
 
     private void spawnFor(Player p, FakeNPC npc) {
         if (!p.getWorld().equals(npc.loc.getWorld())) return;
