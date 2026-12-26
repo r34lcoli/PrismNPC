@@ -3,9 +3,11 @@ version: 2.0.0
 main: pl.prismnpc.PrismNPC
 api-version: '1.21'
 depend: [packetevents]
-commands:
 softdepend: [Multiverse-Core]
+
+commands:
   npc:
     description: Zarzadzanie NPC
     permission: prismnpc.admin
+
 
